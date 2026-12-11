@@ -81,7 +81,7 @@ section h3{position:sticky;top:var(--hh,150px);z-index:2;background:var(--bg);ma
 </head>
 <body>
 <header id="hd">
-  <div class="top"><h1>Jargon &amp; Lexicon</h1><div class="status"><span id="st">Loading…</span><button id="rf" type="button">Refresh</button><button id="cfg" type="button" aria-label="Settings">⚙</button></div></div>
+  <div class="top"><h1>Jargon &amp; Lexicon</h1><div class="status"><span id="st">Loading…</span><button id="rf" type="button">Refresh</button><button id="cfg" type="button" aria-label="Settings">⚙ Settings</button></div></div>
   <div class="search"><input id="q" type="search" placeholder="Search words and definitions" autocomplete="off" aria-label="Search"><button class="x" id="qx" type="button" aria-label="Clear search">✕</button></div>
   <div class="chips" id="chips"></div>
 </header>
@@ -147,7 +147,7 @@ function showMsg(html,btn){
 }
 async function load(){
   const url=dataUrl();
-  if(!url){setup(true);return}
+  if(!url){showMsg('<b>Connect your sheet to see your words.</b> Tap Settings and paste the Apps Script link that ends in /exec.');const m=$('msg').querySelector('.banner');const bt=document.createElement('button');bt.type='button';bt.textContent='Open Settings';bt.onclick=()=>setup(true);m.appendChild(document.createElement('div')).appendChild(bt);setup(true);return}
   $('st').textContent='Syncing…';
   try{
     const r=await fetch(url,{cache:'no-store',redirect:'follow'});
