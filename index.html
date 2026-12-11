@@ -109,8 +109,8 @@ section h3{position:sticky;top:var(--hh,150px);z-index:2;background:var(--bg);ma
 .panel .dv .def.none{color:var(--mute);font-style:italic}
 .dv .bar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:26px}
 .dv .bar a{font-size:13px;color:var(--mute)}
-.dv .rate{width:60px;height:60px;border-radius:50%;border:2px solid var(--ink);display:grid;place-items:center;text-align:center;line-height:1;flex:none}
-.dv .rate b{font-size:18px}.dv .rate small{display:block;font-size:10px;color:var(--mute);margin-top:3px}
+.dv .rate{width:40px;height:40px;border-radius:50%;border:1.5px solid var(--ink);display:grid;place-items:center;text-align:center;line-height:1;flex:none}
+.dv .rate b{font-size:14px}.dv .rate small{display:block;font-size:10px;color:var(--mute);margin-top:3px}
 .dv .stars{color:#f5a623;letter-spacing:2px;font-size:15px}
 @keyframes up{from{transform:translateY(30px);opacity:.4}}
 @media (prefers-reduced-motion:reduce){.panel{animation:none}}
@@ -278,7 +278,7 @@ function cardEl(e,back){
   return c;
 }
 function drawDeck(){
-  const d=$('deck'); if(!all.length){d.innerHTML='';return}
+  const d=$('deck'); if(!all.length||q){d.innerHTML='';return}
   const pool=all.filter(e=>e.def&&matches(e,true)), kn=pool.filter(e=>known.has(kk(e))).length;
   d.innerHTML='<div class="hd"><span>Swipe right if you know it, left to see it again · '+deckList.length+' left</span>'+(kn?'<button type="button" data-d="reset">Start over</button>':'')+'</div><div class="stack" id="stk"></div>';
   const stk=$('stk');
@@ -327,7 +327,7 @@ function undo(){
 }
 function render(){
   chips(); buildDeck();
-  view=all.filter(matches);
+  view=all.filter(e=>matches(e));
   if(sort==='az')view.sort((a,b)=>a.sk.localeCompare(b.sk)); else view.sort((a,b)=>b.row-a.row);
   $('sort').textContent=sort==='az'?'A–Z':'Newest';
   $('ct').textContent=view.length+(view.length===1?' entry':' entries');
@@ -428,7 +428,7 @@ $('chips').addEventListener('click',ev=>{const c=ev.target.closest('[data-f]');i
 $('sort').onclick=()=>{sort=sort==='az'?'new':'az';LS.set('jl-sort',sort);render()};
 $('rf').onclick=()=>load();
 $('cfg').onclick=()=>setup(false);
-let qt; $('q').addEventListener('input',ev=>{clearTimeout(qt);qt=setTimeout(()=>{q=ev.target.value.trim();$('qx').style.display=q?'block':'none';render()},120)});
+let qt; $('q').addEventListener('input',ev=>{clearTimeout(qt);qt=setTimeout(()=>{q=ev.target.value.trim();$('qx').style.display=q?'block':'none';render();scrollTo({top:0})},120)});
 $('qx').onclick=()=>{$('q').value='';q='';$('qx').style.display='none';render();$('q').focus()};
 const hh=()=>document.documentElement.style.setProperty('--hh',$('hd').offsetHeight+'px');
 const hro=new ResizeObserver(hh); hro.observe($('hd'));
