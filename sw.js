@@ -1,5 +1,5 @@
 // Caches the app shell so it opens offline. Sheet data is fetched fresh by the page and saved in localStorage.
-const V = 'lexicon-v15';
+const V = 'lexicon-v16';
 const SHELL = ['./', 'index.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'logo.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(V).then(c => c.addAll(SHELL))); self.skipWaiting(); });
 self.addEventListener('activate', e => {
