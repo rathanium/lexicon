@@ -287,7 +287,7 @@ function cardEl(e,back){
   c.appendChild(art(e,'art'));
   const b=document.createElement('div'); b.className='body';
   b.innerHTML='<h3></h3><div class="pos"></div><div class="mean"></div>';
-  b.querySelector('h3').textContent=e.term; b.querySelector('.pos').remove();
+  b.querySelector('h3').textContent=e.term; b.querySelector('.pos').textContent=[e.cat.toLowerCase(),e.fancy&&'fancy'].filter(Boolean).join(' · ');
   linkify(b.querySelector('.mean'),e.note?e.note+'\n\n'+e.def:e.def);
   c.appendChild(b);
   c.insertAdjacentHTML('beforeend','<span class="stamp no">AGAIN</span><span class="stamp yes">GOT IT</span>');
@@ -351,7 +351,7 @@ function render(){
   const groups=[];let cur=null;
   view.forEach(e=>{const L=sort==='az'?e.L:'';if(!cur||cur.L!==L){cur={L,items:[]};groups.push(cur)}cur.items.push(e)});
   $('list').innerHTML=groups.map(g=>'<section id="L-'+(g.L==='#'?'0':g.L)+'">'+(g.L?'<h3>'+g.L+'</h3>':'')+g.items.map(e=>
-    '<button type="button" class="e" data-r="'+e.row+'"><span class="tb" data-r="'+e.row+'"></span><span class="txt"><span class="t">'+esc(e.term)+'</span>'+
+    '<button type="button" class="e" data-r="'+e.row+'"><span class="tb" data-r="'+e.row+'"></span><span class="txt"><span class="t">'+esc(e.term)+'</span>'+(e.cat?'<span class="m">'+esc(e.cat)+'</span>':'')+(e.fancy?'<span class="m">· fancy</span>':'')+
     '<span class="d'+(e.def?'':' none')+'" style="display:-webkit-box">'+esc(e.note||e.def||'No definition yet')+'</span></span></button>').join('')+'</section>').join('');
   const byRow=new Map(all.map(e=>[e.row,e]));
   $('list').querySelectorAll('.tb').forEach(t=>{const e=byRow.get(+t.dataset.r);if(e)t.replaceWith(art(e,'thumb'))});
@@ -393,7 +393,7 @@ function detail(row){
   pn.querySelector('.hero2').replaceWith(h);
   const f=pn.querySelector('.fav'); f.setAttribute('aria-pressed',favs.has(k)); f.textContent=favs.has(k)?'♥':'♡';
   pn.querySelector('h2').textContent=e.term;
-  pn.querySelector('.meta').remove();
+  pn.querySelector('.meta').textContent=[e.cat,e.fancy&&'Fancy'].filter(Boolean).join(', ');
   if(e.note){const s=pn.querySelector('.sum');s.hidden=false;s.textContent=e.note}
   const d=pn.querySelector('.def'); if(e.def)linkify(d,e.def); else {d.classList.add('none');d.textContent='No definition yet. Add one in your sheet and refresh.'}
   pn.querySelector('.bar a').href='https://docs.google.com/spreadsheets/d/'+SHEET_ID+'/edit#gid=0&range=A'+e.row;
@@ -453,7 +453,7 @@ function suggest(){
   sItems=pre.concat(mid).slice(0,6); sIdx=-1;
   if(!sItems.length){box.hidden=true;return}
   box.innerHTML='';
-  sItems.forEach((e,i)=>{const b=document.createElement('button');b.type='button';b.setAttribute('role','option');b.dataset.r=e.row;b.appendChild(art(e,'thumb'));const n=document.createElement('b');n.textContent=e.term;b.appendChild(n);box.appendChild(b)});
+  sItems.forEach((e,i)=>{const b=document.createElement('button');b.type='button';b.setAttribute('role','option');b.dataset.r=e.row;b.appendChild(art(e,'thumb'));const n=document.createElement('b');n.textContent=e.term;b.appendChild(n);if(e.cat){const c=document.createElement('small');c.textContent=e.cat;b.appendChild(c)}box.appendChild(b)});
   box.hidden=false;
 }
 $('sug').addEventListener('pointerdown',ev=>ev.preventDefault());
