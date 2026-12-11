@@ -284,6 +284,8 @@ $('qx').onclick=()=>{$('q').value='';q='';$('qx').style.display='none';render();
 const hh=()=>document.documentElement.style.setProperty('--hh',$('hd').offsetHeight+'px');
 const hro=new ResizeObserver(hh); hro.observe($('hd'));
 
+const hm=location.hash.match(/^#u=(.+)$/);
+if(hm){const u=decodeURIComponent(hm[1]);if(/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(u))LS.set('jl-url',u);history.replaceState(null,'',location.pathname)}
 const saved=LS.get('jl-data');
 if(saved&&saved.values){all=parse(saved.values);stamp=saved.stamp||null;render()} else rail();
 setStatus();
