@@ -5,11 +5,11 @@
  * The sheet itself stays private; only someone with this exact link can read the word list.
  */
 const SHEET_ID = '1BioDkMSveBPKwJK0CVwuesHv0o_CZJiC4e_22L9Ziew';
-const SHEET_NAME = 'Sheet1';
+const SHEET_NAME = 'Terms'; // the tab with your words; falls back to the first tab if renamed
 
 function doGet() {
-  const sheet = SpreadsheetApp.openById(SHEET_ID).getSheetByName(SHEET_NAME);
-  if (!sheet) return json({ error: 'Tab "' + SHEET_NAME + '" not found' });
+  const ss = SpreadsheetApp.openById(SHEET_ID);
+  const sheet = ss.getSheetByName(SHEET_NAME) || ss.getSheets()[0];
   const values = sheet.getRange(1, 1, sheet.getLastRow(), 5).getDisplayValues();
   return json({ values: values, updated: new Date().toISOString() });
 }
