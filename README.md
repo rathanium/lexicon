@@ -1,4 +1,4 @@
-# Jargon & Lexicon
+# Googalli
 
 A personal pocket dictionary PWA that reads its words live from a Google Sheet.
 
