@@ -40,12 +40,31 @@ h1{font:600 24px/1.05 Newsreader,Georgia,serif;margin:0}
 main{padding:0 44px 80px 16px;max-width:760px}
 .banner{margin:14px 0;padding:12px 14px;border-radius:12px;background:var(--card);border:1px solid var(--line);font-size:15px}
 .banner button{margin-top:8px;border:0;background:var(--acc);color:#fff;border-radius:10px;padding:10px 14px;min-height:44px}
-.wotd{margin:18px 0 8px;padding:20px 18px 18px;border-radius:18px;background:var(--card);border:1px solid var(--line);position:relative}
-.wotd .lbl{font-size:13px;color:var(--mute);display:flex;justify-content:space-between;align-items:center}
-.wotd .lbl button{border:0;background:none;color:var(--acc);min-height:44px;padding:0 2px;font-weight:500}
-.wotd h2{font:600 clamp(32px,9vw,48px)/1.05 Newsreader,Georgia,serif;margin:4px 0 6px;text-wrap:balance;cursor:pointer}
-.wotd .pos{font:italic 17px/1.3 Newsreader,Georgia,serif;color:var(--acc)}
-.wotd p{margin:10px 0 0;font:400 19px/1.5 Newsreader,Georgia,serif;display:-webkit-box;-webkit-line-clamp:5;-webkit-box-orient:vertical;overflow:hidden}
+.deck{margin:16px 0 6px}
+.deck .hd{display:flex;justify-content:space-between;align-items:center;font-size:13px;color:var(--mute);gap:8px}
+.deck .hd button{border:0;background:none;color:var(--acc);font-weight:500;min-height:44px;padding:0 2px}
+.stack{position:relative;height:clamp(300px,50vh,420px);margin-top:2px;touch-action:pan-y}
+.fc{position:absolute;inset:0;border-radius:20px;background:var(--card);border:1px solid var(--line);padding:22px 20px 18px;display:flex;flex-direction:column;box-shadow:0 14px 34px -20px rgb(0 0 0/.45);user-select:none;-webkit-user-select:none;cursor:grab;overflow:hidden}
+.fc.back{transform:scale(.95) translateY(14px);opacity:.6;pointer-events:none}
+.fc.fly{transition:transform .26s ease-in,opacity .26s}
+.fc.snap{transition:transform .2s ease-out}
+.fc .pos{font:italic 17px/1.3 Newsreader,Georgia,serif;color:var(--acc)}
+.fc .front{flex:1;display:flex;flex-direction:column;justify-content:center;text-align:center}
+.fc .front h2{font:600 clamp(32px,9vw,46px)/1.08 Newsreader,Georgia,serif;margin:0 0 8px;text-wrap:balance;overflow-wrap:anywhere}
+.fc .hint{font-size:13px;color:var(--mute);text-align:center}
+.fc .backside{flex:1;display:none;flex-direction:column;min-height:0}
+.fc.open .front{display:none}.fc.open .backside{display:flex}
+.fc .backside h3{font:600 24px/1.15 Newsreader,Georgia,serif;margin:0 0 2px}
+.fc .mean{flex:1;overflow:auto;margin-top:10px;font:400 18px/1.5 Newsreader,Georgia,serif;white-space:pre-line;overflow-wrap:anywhere}
+.fc .more{align-self:flex-start;border:0;background:none;color:var(--acc);padding:8px 0 0;min-height:36px;font-size:14px}
+.fc .stamp{position:absolute;top:18px;padding:3px 10px;border:2px solid;border-radius:8px;font-weight:600;font-size:15px;opacity:0;pointer-events:none}
+.fc .yes{right:16px;color:#1a8a4a;transform:rotate(8deg)}.fc .no{left:16px;color:#d0342c;transform:rotate(-8deg)}
+.fc.end{cursor:default;justify-content:center;text-align:center}
+.acts{display:flex;justify-content:center;align-items:center;gap:22px;margin-top:14px}
+.round{width:58px;height:58px;border-radius:50%;border:1px solid var(--line);background:var(--bg);font-size:24px;line-height:1;display:grid;place-items:center}
+.round.sm{width:44px;height:44px;font-size:18px;color:var(--mute)}
+.round.no{color:#d0342c}.round.yes{color:#1a8a4a}
+@media (prefers-reduced-motion:reduce){.fc.fly,.fc.snap{transition:none}}
 .tools{display:flex;gap:8px;margin:14px 0 4px;align-items:center;flex-wrap:wrap}
 .tools .count{color:var(--mute);font-size:14px;margin-right:auto}
 .btn{border:1px solid var(--line);background:var(--chip);border-radius:10px;padding:8px 12px;min-height:44px;font-size:14px}
@@ -81,15 +100,15 @@ section h3{position:sticky;top:var(--hh,150px);z-index:2;background:var(--bg);ma
 </head>
 <body>
 <header id="hd">
-  <div class="top"><h1>Jargon &amp; Lexicon</h1><div class="status"><span id="st">Loading…</span><button id="rf" type="button">Refresh</button><button id="cfg" type="button" aria-label="Settings">⚙ Settings</button></div></div>
+  <div class="top"><h1>Jargon &amp; Lexicon</h1><div class="status"><span id="st">Loading…</span><button id="rf" type="button">Refresh</button><button id="cfg" type="button" aria-label="Settings" style="font-size:20px;min-width:40px">⚙</button></div></div>
   <div class="search"><input id="q" type="search" placeholder="Search words and definitions" autocomplete="off" aria-label="Search"><button class="x" id="qx" type="button" aria-label="Clear search">✕</button></div>
   <div class="chips" id="chips"></div>
 </header>
 <nav class="rail" id="rail" aria-label="Jump to letter"></nav>
 <main>
   <div id="msg"></div>
-  <div id="wotd"></div>
-  <div class="tools"><span class="count" id="ct"></span><button class="btn" id="sort" type="button">A–Z</button><button class="btn pri" id="prac" type="button">Practise</button></div>
+  <div id="deck" class="deck"></div>
+  <div class="tools"><span class="count" id="ct"></span><button class="btn" id="sort" type="button">A–Z</button></div>
   <div id="list"></div>
 </main>
 <div class="sheet" id="sh" role="dialog" aria-modal="true"><div class="panel" id="pn"></div></div>
@@ -171,11 +190,11 @@ function setup(first){
     '<div class="foot"><button type="button" class="btn pri" data-a="save">Save and load</button>'+(first?'':'<button type="button" class="btn" data-a="clear">Clear saved copy</button>')+'</div>';
   $('url').value=dataUrl(); openSheet();
 }
-function matches(e){
+function matches(e,noq){
   if(filter==='fancy'&&!e.fancy)return false;
   if(filter==='todo'&&e.def)return false;
   if(filter.startsWith('c:')&&e.cat!==filter.slice(2))return false;
-  if(q){const s=q.toLowerCase();return e.term.toLowerCase().includes(s)||e.def.toLowerCase().includes(s)||e.note.toLowerCase().includes(s)}
+  if(q&&!noq){const s=q.toLowerCase();return e.term.toLowerCase().includes(s)||e.def.toLowerCase().includes(s)||e.note.toLowerCase().includes(s)}
   return true;
 }
 function chips(){
@@ -185,14 +204,78 @@ function chips(){
   if(!list.some(x=>x[0]===filter))filter='all';
   $('chips').innerHTML=list.map(([k,l,n])=>'<button type="button" class="chip" data-f="'+esc(k)+'" aria-pressed="'+(k===filter)+'">'+esc(l)+'<small>'+n+'</small></button>').join('');
 }
-function wotd(){
-  const pool=all.filter(e=>e.def); if(!pool.length){$('wotd').innerHTML='';return}
-  const d=new Date(), seed=d.getFullYear()*372+d.getMonth()*31+d.getDate();
-  const e=pool[(seed*2654435761>>>0)%pool.length];
-  $('wotd').innerHTML='<div class="wotd"><div class="lbl"><span>Word of the day</span><button type="button" id="rnd">Surprise me</button></div><h2 data-r="'+e.row+'">'+esc(e.term)+'</h2>'+(e.cat?'<div class="pos">'+esc(e.cat.toLowerCase())+'</div>':'')+'<p>'+esc(e.note||e.def)+'</p></div>';
+let deckList=[], hist=[], dsig='';
+const known=new Set(LS.get('jl-known')||[]);
+const kk=e=>e.term.toLowerCase();
+function buildDeck(force){
+  const sig=filter+'|'+all.length+'|'+stamp;
+  if(force||sig!==dsig){
+    dsig=sig; hist=[];
+    deckList=all.filter(e=>e.def&&matches(e,true)&&!known.has(kk(e)));
+    for(let i=deckList.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[deckList[i],deckList[j]]=[deckList[j],deckList[i]]}
+  }
+  drawDeck();
+}
+function cardEl(e,back){
+  const c=document.createElement('div'); c.className='fc'+(back?' back':'');
+  c.innerHTML='<span class="stamp no">AGAIN</span><span class="stamp yes">GOT IT</span><div class="front"><h2></h2><div class="pos"></div></div><div class="backside"><h3></h3><div class="pos"></div><div class="mean"></div><button type="button" class="more">Full entry ›</button></div><div class="hint">Tap to flip · swipe right if you know it</div>';
+  c.querySelector('.front h2').textContent=e.term; c.querySelector('.backside h3').textContent=e.term;
+  c.querySelectorAll('.pos').forEach(x=>x.textContent=e.cat.toLowerCase());
+  linkify(c.querySelector('.mean'),e.note?e.note+'\n\n'+e.def:e.def);
+  return c;
+}
+function drawDeck(){
+  const d=$('deck'); if(!all.length){d.innerHTML='';return}
+  const pool=all.filter(e=>e.def&&matches(e,true)), kn=pool.filter(e=>known.has(kk(e))).length;
+  d.innerHTML='<div class="hd"><span>'+deckList.length+' to learn · '+kn+' known</span>'+(kn?'<button type="button" data-d="reset">Start over</button>':'')+'</div><div class="stack" id="stk"></div>'+
+    '<div class="acts"><button type="button" class="round no" data-d="no" aria-label="Again">✕</button><button type="button" class="round sm" data-d="undo" aria-label="Undo"'+(hist.length?'':' disabled')+'>↺</button><button type="button" class="round yes" data-d="yes" aria-label="Got it">✓</button></div>';
+  const stk=$('stk');
+  if(!deckList.length){
+    const c=document.createElement('div');c.className='fc end';
+    c.innerHTML='<div class="front"><h2>All caught up</h2><div class="hint">'+(pool.length?'You know every word here. Tap Start over to go again.':'No defined words in this filter yet.')+'</div></div>';
+    stk.appendChild(c); return;
+  }
+  if(deckList[1])stk.appendChild(cardEl(deckList[1],true));
+  const top=cardEl(deckList[0],false); stk.appendChild(top); drag(top);
+}
+function drag(c){
+  let x0=0,y0=0,dx=0,on=false,moved=false;
+  const yes=c.querySelector('.yes'),no=c.querySelector('.no');
+  c.addEventListener('pointerdown',ev=>{if(ev.target.closest('.more'))return;on=true;moved=false;x0=ev.clientX;y0=ev.clientY;dx=0;c.classList.remove('snap')});
+  c.addEventListener('pointermove',ev=>{
+    if(!on)return; dx=ev.clientX-x0; const dy=ev.clientY-y0;
+    if(!moved&&Math.abs(dx)>8&&Math.abs(dx)>Math.abs(dy)){moved=true;try{c.setPointerCapture(ev.pointerId)}catch(e){}}
+    if(!moved)return;
+    c.style.transform='translateX('+dx+'px) rotate('+(dx/18)+'deg)';
+    yes.style.opacity=Math.max(0,Math.min(1,dx/90)); no.style.opacity=Math.max(0,Math.min(1,-dx/90));
+  });
+  const end=()=>{
+    if(!on)return; on=false;
+    if(!moved){c.classList.toggle('open');return}
+    if(Math.abs(dx)>90)fly(dx>0?1:-1);
+    else{c.classList.add('snap');c.style.transform='';yes.style.opacity=0;no.style.opacity=0}
+  };
+  c.addEventListener('pointerup',end); c.addEventListener('pointercancel',()=>{if(on&&moved){on=false;c.classList.add('snap');c.style.transform=''}else on=false});
+  c.querySelector('.more').onclick=()=>detail(deckList[0].row);
+}
+function fly(dir){
+  const c=$('stk')&&$('stk').querySelector('.fc:not(.back):not(.end)'); if(!c)return;
+  c.classList.remove('snap'); c.classList.add('fly'); c.querySelector(dir>0?'.yes':'.no').style.opacity=1;
+  c.style.transform='translateX('+(dir*140)+'%) rotate('+(dir*18)+'deg)'; c.style.opacity='0';
+  setTimeout(()=>act(dir),230);
+}
+function act(dir){
+  const e=deckList.shift(); if(!e)return; hist.push({e,dir});
+  if(dir>0)known.add(kk(e)); else deckList.splice(Math.min(deckList.length,4+Math.floor(Math.random()*4)),0,e);
+  LS.set('jl-known',[...known]); drawDeck();
+}
+function undo(){
+  const h=hist.pop(); if(!h)return;
+  if(h.dir>0)known.delete(kk(h.e)); else {const i=deckList.indexOf(h.e);if(i>=0)deckList.splice(i,1)}
+  deckList.unshift(h.e); LS.set('jl-known',[...known]); drawDeck();
 }
 function render(){
-  chips(); wotd();
+  chips(); buildDeck();
   view=all.filter(matches);
   if(sort==='az')view.sort((a,b)=>a.sk.localeCompare(b.sk)); else view.sort((a,b)=>b.row-a.row);
   $('sort').textContent=sort==='az'?'A–Z':'Newest';
@@ -270,13 +353,17 @@ document.addEventListener('keydown',ev=>{
   else if(ev.key==='ArrowLeft')$('pn').querySelector('[data-a=prev]')?.click();
 });
 $('list').addEventListener('click',ev=>{const b=ev.target.closest('[data-r]');if(b)detail(+b.dataset.r)});
-$('wotd').addEventListener('click',ev=>{
-  if(ev.target.id==='rnd'){const pool=all.filter(e=>e.def);if(pool.length)detail(pool[Math.floor(Math.random()*pool.length)].row);return}
-  const h=ev.target.closest('[data-r]');if(h)detail(+h.dataset.r);
+$('deck').addEventListener('click',ev=>{
+  const b=ev.target.closest('[data-d]'); if(!b)return; const k=b.dataset.d;
+  if(k==='yes')fly(1); else if(k==='no')fly(-1); else if(k==='undo')undo();
+  else if(k==='reset'){all.filter(e=>matches(e,true)).forEach(e=>known.delete(kk(e)));LS.set('jl-known',[...known]);buildDeck(true)}
+});
+document.addEventListener('keydown',ev=>{
+  if($('sh').classList.contains('on')||ev.target.tagName==='INPUT')return;
+  if(ev.key==='ArrowRight')fly(1); else if(ev.key==='ArrowLeft')fly(-1); else if(ev.key===' '){const c=$('stk')&&$('stk').querySelector('.fc:not(.back)');if(c){ev.preventDefault();c.classList.toggle('open')}}
 });
 $('chips').addEventListener('click',ev=>{const c=ev.target.closest('[data-f]');if(!c)return;filter=c.dataset.f;LS.set('jl-filter',filter);render();scrollTo({top:0})});
 $('sort').onclick=()=>{sort=sort==='az'?'new':'az';LS.set('jl-sort',sort);render()};
-$('prac').onclick=practise;
 $('rf').onclick=()=>load();
 $('cfg').onclick=()=>setup(false);
 let qt; $('q').addEventListener('input',ev=>{clearTimeout(qt);qt=setTimeout(()=>{q=ev.target.value.trim();$('qx').style.display=q?'block':'none';render()},120)});
