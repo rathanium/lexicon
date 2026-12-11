@@ -93,7 +93,7 @@ section h3{position:sticky;top:var(--hh,150px);z-index:2;background:var(--bg);ma
 .panel{background:var(--bg);width:100%;max-width:720px;max-height:88vh;overflow:auto;border-radius:20px 20px 0 0;padding:10px 20px calc(24px + env(safe-area-inset-bottom));animation:up .22s ease-out}
 .sheet.full{background:var(--bg)}
 .sheet.full .panel{max-width:720px;height:100%;max-height:100dvh;border-radius:0;padding:0 0 calc(28px + env(safe-area-inset-bottom));animation:none}
-.dv .hero2{position:relative;height:min(54vh,460px);border-radius:0 0 30px 30px;overflow:hidden;color:#fff;display:grid;place-items:center}
+.dv .hero2{position:relative;height:min(40vh,320px);margin:-10px -20px 0;border-radius:20px 20px 28px 28px;overflow:hidden;color:#fff;display:grid;place-items:center}
 .dv .hero2 span{font:600 160px/1 Newsreader,Georgia,serif;opacity:.35}
 .dv .hero2 img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .dv .hero2::after{content:"";position:absolute;inset:0 0 auto;height:90px;background:linear-gradient(rgb(0 0 0/.35),transparent)}
@@ -101,7 +101,7 @@ section h3{position:sticky;top:var(--hh,150px);z-index:2;background:var(--bg);ma
 .dv .fav{position:relative;z-index:3;display:grid;place-items:center;width:66px;height:66px;margin:-33px auto 0;border-radius:50%;border:0;background:var(--bg);box-shadow:0 8px 24px -8px rgb(0 0 0/.35);font-size:28px;color:var(--mute)}
 .dv .fav[aria-pressed=true]{color:#e0245e}
 .dv .fav:active{transform:scale(.92)}
-.dv .in{padding:4px 22px 0}
+.dv .in{padding:4px 2px 0}
 .panel .dv h2{font:800 clamp(30px,8.5vw,42px)/1.08 Inter,system-ui,sans-serif;letter-spacing:-.02em;margin:8px 0 6px;text-wrap:balance;overflow-wrap:anywhere}
 .dv .meta{font-size:13px;color:var(--mute);line-height:1.7}
 .panel .dv .sum{margin:16px 0 0;padding-left:12px;border-left:3px solid var(--acc);font:italic 17px/1.5 Inter,system-ui,sans-serif}
@@ -370,20 +370,18 @@ const stars=n=>n>=11?5:n>=7?4:n>=4?3:n>=2?2:n>=1?1:0;
 function detail(row){
   mode='detail'; const list=view.length?view:all; idx=Math.max(0,list.findIndex(e=>e.row===row)); const e=list[idx]||all.find(x=>x.row===row); if(!e)return;
   const k=kk(e); visits[k]=(visits[k]||0)+1; LS.set('jl-visits',visits);
-  const n=visits[k], r=stars(n), pn=$('pn');
+  const n=visits[k], pn=$('pn');
   pn.innerHTML='<div class="dv"><div class="hero2"></div><button type="button" class="fav" data-a="fav" aria-label="Favourite"></button><div class="in"><h2></h2><div class="meta"></div><div class="sum" hidden></div><div class="def"></div>'+
-    '<div class="bar"><div><div class="stars"></div><a target="_blank" rel="noopener">Open in sheet ↗</a></div><div class="rate" title="Rating from how often you open this word"><div><b>'+r+'</b><small>of 5</small></div></div></div></div></div>';
-  const h=art(e,'hero2'); h.insertAdjacentHTML('afterbegin','<button type="button" class="back" data-a="close" aria-label="Back">←</button>');
+    '<div class="bar"><a target="_blank" rel="noopener">Open in sheet ↗</a><div class="rate" title="Times you opened this word"><b>'+n+'</b></div></div></div></div>';
+  const h=art(e,'hero2'); h.insertAdjacentHTML('afterbegin','<button type="button" class="back" data-a="close" aria-label="Close">✕</button>');
   pn.querySelector('.hero2').replaceWith(h);
   const f=pn.querySelector('.fav'); f.setAttribute('aria-pressed',favs.has(k)); f.textContent=favs.has(k)?'♥':'♡';
   pn.querySelector('h2').textContent=e.term;
-  pn.querySelector('.meta').textContent=[[e.cat,e.fancy&&'Fancy'].filter(Boolean).join(', '),'Visited '+n+(n===1?' time':' times')].filter(Boolean).join('\n');
-  pn.querySelector('.meta').style.whiteSpace='pre-line';
-  pn.querySelector('.stars').textContent='★'.repeat(r)+'☆'.repeat(5-r);
+  pn.querySelector('.meta').textContent=[e.cat,e.fancy&&'Fancy'].filter(Boolean).join(', ');
   if(e.note){const s=pn.querySelector('.sum');s.hidden=false;s.textContent=e.note}
   const d=pn.querySelector('.def'); if(e.def)linkify(d,e.def); else {d.classList.add('none');d.textContent='No definition yet. Add one in your sheet and refresh.'}
   pn.querySelector('.bar a').href='https://docs.google.com/spreadsheets/d/'+SHEET_ID+'/edit#gid=0&range=A'+e.row;
-  $('sh').classList.add('full'); openSheet(); pn.scrollTop=0;
+  openSheet(); pn.scrollTop=0;
 }
 function practise(){
   deck=view.filter(e=>e.def); if(!deck.length)deck=all.filter(e=>e.def);
