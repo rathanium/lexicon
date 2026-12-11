@@ -91,6 +91,27 @@ section h3{position:sticky;top:var(--hh,150px);z-index:2;background:var(--bg);ma
 .sheet{position:fixed;inset:0;z-index:10;display:none;background:rgb(0 0 0/.35)}
 .sheet.on{display:flex;align-items:flex-end;justify-content:center}
 .panel{background:var(--bg);width:100%;max-width:720px;max-height:88vh;overflow:auto;border-radius:20px 20px 0 0;padding:10px 20px calc(24px + env(safe-area-inset-bottom));animation:up .22s ease-out}
+.sheet.full{background:var(--bg)}
+.sheet.full .panel{max-width:720px;height:100%;max-height:100dvh;border-radius:0;padding:0 0 calc(28px + env(safe-area-inset-bottom));animation:none}
+.dv .hero2{position:relative;height:min(54vh,460px);border-radius:0 0 30px 30px;overflow:hidden;color:#fff;display:grid;place-items:center}
+.dv .hero2 span{font:600 160px/1 Newsreader,Georgia,serif;opacity:.35}
+.dv .hero2 img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.dv .hero2::after{content:"";position:absolute;inset:0 0 auto;height:90px;background:linear-gradient(rgb(0 0 0/.35),transparent)}
+.dv .back{position:absolute;top:calc(10px + env(safe-area-inset-top));left:10px;z-index:2;width:44px;height:44px;border:0;background:none;color:#fff;font-size:26px}
+.dv .fav{position:relative;z-index:3;display:grid;place-items:center;width:66px;height:66px;margin:-33px auto 0;border-radius:50%;border:0;background:var(--bg);box-shadow:0 8px 24px -8px rgb(0 0 0/.35);font-size:28px;color:var(--mute)}
+.dv .fav[aria-pressed=true]{color:#e0245e}
+.dv .fav:active{transform:scale(.92)}
+.dv .in{padding:4px 22px 0}
+.panel .dv h2{font:800 clamp(30px,8.5vw,42px)/1.08 Inter,system-ui,sans-serif;letter-spacing:-.02em;margin:8px 0 6px;text-wrap:balance;overflow-wrap:anywhere}
+.dv .meta{font-size:13px;color:var(--mute);line-height:1.7}
+.panel .dv .sum{margin:16px 0 0;padding-left:12px;border-left:3px solid var(--acc);font:italic 17px/1.5 Inter,system-ui,sans-serif}
+.panel .dv .def{margin:14px 0 0;font:400 16px/1.65 Inter,system-ui,sans-serif;white-space:pre-line;overflow-wrap:anywhere}
+.panel .dv .def.none{color:var(--mute);font-style:italic}
+.dv .bar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:26px}
+.dv .bar a{font-size:13px;color:var(--mute)}
+.dv .rate{width:60px;height:60px;border-radius:50%;border:2px solid var(--ink);display:grid;place-items:center;text-align:center;line-height:1;flex:none}
+.dv .rate b{font-size:18px}.dv .rate small{display:block;font-size:10px;color:var(--mute);margin-top:3px}
+.dv .stars{color:#f5a623;letter-spacing:2px;font-size:15px}
 @keyframes up{from{transform:translateY(30px);opacity:.4}}
 @media (prefers-reduced-motion:reduce){.panel{animation:none}}
 .grab{display:flex;justify-content:space-between;align-items:center}
@@ -221,13 +242,14 @@ function setup(first){
 function matches(e,noq){
   if(filter==='fancy'&&!e.fancy)return false;
   if(filter==='todo'&&e.def)return false;
+  if(filter==='favs'&&!favs.has(kk(e)))return false;
   if(filter.startsWith('c:')&&e.cat!==filter.slice(2))return false;
   if(q&&!noq){const s=q.toLowerCase();return e.term.toLowerCase().includes(s)||e.def.toLowerCase().includes(s)||e.note.toLowerCase().includes(s)}
   return true;
 }
 function chips(){
   const cats={};all.forEach(e=>{if(e.cat)cats[e.cat]=(cats[e.cat]||0)+1});
-  const list=[['all','All',all.length],['fancy','Fancy',all.filter(e=>e.fancy).length],['todo','Needs definition',all.filter(e=>!e.def).length]]
+  const list=[['all','All',all.length],['favs','♥ Favourites',all.filter(e=>favs.has(kk(e))).length],['fancy','Fancy',all.filter(e=>e.fancy).length],['todo','Needs definition',all.filter(e=>!e.def).length]]
     .concat(Object.entries(cats).sort((a,b)=>b[1]-a[1]).map(([c,n])=>['c:'+c,c,n]));
   if(!list.some(x=>x[0]===filter))filter='all';
   $('chips').innerHTML=list.map(([k,l,n])=>'<button type="button" class="chip" data-f="'+esc(k)+'" aria-pressed="'+(k===filter)+'">'+esc(l)+'<small>'+n+'</small></button>').join('');
@@ -339,21 +361,29 @@ function linkify(el,text){
     else el.appendChild(document.createTextNode(part));
   });
 }
-function openSheet(){ $('sh').classList.add('on'); document.body.style.overflow='hidden' }
-function closeSheet(){ $('sh').classList.remove('on'); document.body.style.overflow=''; mode=null }
+function openSheet(){ if(!$('sh').classList.contains('on'))history.pushState({sheet:1},''); $('sh').classList.add('on'); document.body.style.overflow='hidden' }
+addEventListener('popstate',()=>{if($('sh').classList.contains('on'))closeSheet(true)});
+function closeSheet(pop){ if(!pop&&history.state&&history.state.sheet){history.back();return} $('sh').classList.remove('on','full'); document.body.style.overflow=''; mode=null }
 let mode=null, idx=0, deck=[], shown=false;
+const favs=new Set(LS.get('jl-favs')||[]), visits=LS.get('jl-visits')||{};
+const stars=n=>n>=11?5:n>=7?4:n>=4?3:n>=2?2:n>=1?1:0;
 function detail(row){
   mode='detail'; const list=view.length?view:all; idx=Math.max(0,list.findIndex(e=>e.row===row)); const e=list[idx]||all.find(x=>x.row===row); if(!e)return;
-  const pn=$('pn');
-  pn.innerHTML='<div class="grab"><span class="pos"></span><button type="button" data-a="close" aria-label="Close">✕</button></div><h2></h2><div class="sum" hidden></div><div class="def"></div>'+
-    '<div class="foot"><button type="button" class="btn" data-a="prev">‹ Prev</button><button type="button" class="btn" data-a="next">Next ›</button><a target="_blank" rel="noopener">Open in sheet ↗</a></div>';
-  pn.querySelector('.pos').textContent=[e.cat&&e.cat.toLowerCase(),e.fancy&&'fancy'].filter(Boolean).join(' · ');
+  const k=kk(e); visits[k]=(visits[k]||0)+1; LS.set('jl-visits',visits);
+  const n=visits[k], r=stars(n), pn=$('pn');
+  pn.innerHTML='<div class="dv"><div class="hero2"></div><button type="button" class="fav" data-a="fav" aria-label="Favourite"></button><div class="in"><h2></h2><div class="meta"></div><div class="sum" hidden></div><div class="def"></div>'+
+    '<div class="bar"><div><div class="stars"></div><a target="_blank" rel="noopener">Open in sheet ↗</a></div><div class="rate" title="Rating from how often you open this word"><div><b>'+r+'</b><small>of 5</small></div></div></div></div></div>';
+  const h=art(e,'hero2'); h.insertAdjacentHTML('afterbegin','<button type="button" class="back" data-a="close" aria-label="Back">←</button>');
+  pn.querySelector('.hero2').replaceWith(h);
+  const f=pn.querySelector('.fav'); f.setAttribute('aria-pressed',favs.has(k)); f.textContent=favs.has(k)?'♥':'♡';
   pn.querySelector('h2').textContent=e.term;
-  pn.querySelector('.grab').after(art(e,'art hero'));
+  pn.querySelector('.meta').textContent=[[e.cat,e.fancy&&'Fancy'].filter(Boolean).join(', '),'Visited '+n+(n===1?' time':' times')].filter(Boolean).join('\n');
+  pn.querySelector('.meta').style.whiteSpace='pre-line';
+  pn.querySelector('.stars').textContent='★'.repeat(r)+'☆'.repeat(5-r);
   if(e.note){const s=pn.querySelector('.sum');s.hidden=false;s.textContent=e.note}
-  const d=pn.querySelector('.def'); if(e.def)linkify(d,e.def); else {d.classList.add('none');d.textContent='No definition yet. Add one in column B of your sheet and refresh.'}
-  pn.querySelector('a').href='https://docs.google.com/spreadsheets/d/'+SHEET_ID+'/edit#gid=0&range=A'+e.row;
-  openSheet(); pn.scrollTop=0;
+  const d=pn.querySelector('.def'); if(e.def)linkify(d,e.def); else {d.classList.add('none');d.textContent='No definition yet. Add one in your sheet and refresh.'}
+  pn.querySelector('.bar a').href='https://docs.google.com/spreadsheets/d/'+SHEET_ID+'/edit#gid=0&range=A'+e.row;
+  $('sh').classList.add('full'); openSheet(); pn.scrollTop=0;
 }
 function practise(){
   deck=view.filter(e=>e.def); if(!deck.length)deck=all.filter(e=>e.def);
@@ -371,6 +401,7 @@ function card(){
 $('pn').addEventListener('click',ev=>{
   const a=ev.target.closest('[data-a]'); if(!a)return; const k=a.dataset.a;
   if(k==='close')closeSheet();
+  else if(k==='fav'){const list=view.length?view:all;const e=list[idx];if(!e)return;const key=kk(e);favs.has(key)?favs.delete(key):favs.add(key);LS.set('jl-favs',[...favs]);a.setAttribute('aria-pressed',favs.has(key));a.textContent=favs.has(key)?'♥':'♡';chips()}
   else if(k==='prev'||k==='next'){const list=view.length?view:all;idx=(idx+(k==='next'?1:-1)+list.length)%list.length;detail(list[idx].row)}
   else if(k==='reveal'){const d=$('pn').querySelector('.card .def');shown=!shown;d.hidden=!shown;a.textContent=shown?'Hide meaning':'Show meaning'}
   else if(k==='cnext'){idx=(idx+1)%Math.max(1,deck.length);card()}
@@ -383,6 +414,7 @@ document.addEventListener('keydown',ev=>{
   if(ev.key==='Escape')closeSheet();
   else if(ev.key==='ArrowRight')$('pn').querySelector('[data-a=next],[data-a=cnext]')?.click();
   else if(ev.key==='ArrowLeft')$('pn').querySelector('[data-a=prev]')?.click();
+  else if(ev.key==='Backspace'&&mode==='detail')closeSheet();
 });
 $('list').addEventListener('click',ev=>{const b=ev.target.closest('[data-r]');if(b)detail(+b.dataset.r)});
 $('deck').addEventListener('click',ev=>{
