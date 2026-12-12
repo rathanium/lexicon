@@ -405,7 +405,7 @@ function linkify(el,text){
 }
 function openSheet(){ if(!$('sh').classList.contains('on'))history.pushState({sheet:1},''); $('sh').classList.add('on'); document.body.style.overflow='hidden' }
 addEventListener('popstate',()=>{if($('sh').classList.contains('on'))closeSheet(true)});
-function closeSheet(pop){ if(!pop&&history.state&&history.state.sheet){history.back();return} $('sh').classList.remove('on','full'); document.body.style.overflow=''; mode=null }
+function closeSheet(pop){ if(!pop&&history.state&&history.state.sheet){history.back();return} $('pn').querySelectorAll('iframe').forEach(f=>f.remove()); $('sh').classList.remove('on','full'); document.body.style.overflow=''; mode=null }
 let mode=null, idx=0, deck=[], shown=false;
 const favs=new Set(LS.get('jl-favs')||[]), visits=LS.get('jl-visits')||{};
 const stars=n=>n>=11?5:n>=7?4:n>=4?3:n>=2?2:n>=1?1:0;
