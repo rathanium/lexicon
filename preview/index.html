@@ -520,7 +520,7 @@ load();
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&stamp&&Date.now()-stamp>120000)load()});
 window.addEventListener('online',()=>load());
 // preview: open the example word once loaded
-let tries=0;const iv=setInterval(()=>{const b=[...document.querySelectorAll('.e')].find(x=>/^Extrapolation/.test(x.textContent));if(b){clearInterval(iv);b.click()}else if(++tries>40)clearInterval(iv)},300);
+let tries=0;const iv=setInterval(()=>{const b=[...document.querySelectorAll('.e')].find(x=>(x.querySelector('.t')||{}).textContent==='Extrapolation');if(b){clearInterval(iv);b.click()}else if(++tries>40)clearInterval(iv)},300);
 }
 </script>
 </body>
