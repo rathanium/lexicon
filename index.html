@@ -87,7 +87,7 @@ main{padding:0 44px 80px 16px;max-width:760px}
 .ext-ig .play,.ext-fb .play{background:rgb(255 255 255/.92)}.ext-ig .play::after,.ext-fb .play::after{border-left-color:#222}
 .ext-ig{background:linear-gradient(135deg,#f58529,#dd2a7b 50%,#8134af)!important}.ext-gd{background:linear-gradient(135deg,#1a73e8,#34a853)!important}.ext-gd .play{background:rgb(255 255 255/.92)}.ext-gd .play::after{border-left-color:#222}
 .ext-fb{background:linear-gradient(135deg,#1877f2,#5aa2ff)!important}
-.src{position:absolute;z-index:2;right:10px;bottom:10px;font:600 12px Inter,sans-serif;font-style:normal;color:#fff;background:rgb(0 0 0/.35);padding:3px 8px;border-radius:999px}.thumb .src{display:none}.dv .fav.below{margin-top:12px;transition:margin .2s}.dv .hero2 iframe{position:absolute;inset:0;width:100%;height:100%;border:0;z-index:1}
+.src{position:absolute;z-index:2;right:10px;bottom:10px;font:600 12px Inter,sans-serif;font-style:normal;color:#fff;background:rgb(0 0 0/.35);padding:3px 8px;border-radius:999px}.thumb .src{display:none}.dv .fav.below{margin-top:12px;transition:margin .2s}.dv .hero2 iframe{position:absolute;left:0;right:0;bottom:0;top:56px;width:100%;height:calc(100% - 56px);border:0;z-index:1}
 .dv .hero2.playing{background:#000!important}.dv .hero2.playing::after{display:none}.dv .hero2.playing .back{z-index:3;text-shadow:0 1px 4px #000}
 .rail.hide{opacity:0;pointer-events:none}.rail{transition:opacity .2s}
 .fc .mean{flex:1;overflow:auto;margin-top:8px;font:400 18px/1.5 Newsreader,Georgia,serif;white-space:pre-line;overflow-wrap:anywhere}
@@ -437,7 +437,7 @@ function detail(row){
     h.addEventListener('click',ev=>{
       if(ev.target.closest('.back')||h.querySelector('iframe'))return;
       const f=document.createElement('iframe'); f.referrerPolicy='strict-origin-when-cross-origin';
-      if(e.ext){f.src=e.ext.src;f.scrolling='no';if(e.ext.type==='ig')h.classList.add('tall')} else f.src='https://www.youtube.com/embed/'+e.vid+'?autoplay=1&playsinline=1&rel=0&modestbranding=1'+(e.vstart?'&start='+e.vstart:'')+(e.vend?'&end='+e.vend:'')+'&origin='+encodeURIComponent(location.origin);
+      if(e.ext){f.src=e.ext.src;f.scrolling='no';if(e.ext.type==='ig'||e.ext.type==='gd')h.classList.add('tall')} else f.src='https://www.youtube.com/embed/'+e.vid+'?autoplay=1&playsinline=1&rel=0&modestbranding=1'+(e.vstart?'&start='+e.vstart:'')+(e.vend?'&end='+e.vend:'')+'&origin='+encodeURIComponent(location.origin);
       f.allow='accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share; fullscreen'; f.allowFullscreen=true; f.title='Video: '+e.term;
       [...h.children].forEach(c=>{if(!c.classList.contains('back'))c.remove()}); h.appendChild(f); h.classList.add('playing'); pn.querySelector('.fav').classList.add('below');
     });
