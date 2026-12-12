@@ -79,6 +79,11 @@ main{padding:0 44px 80px 16px;max-width:760px}
 .thumb span{font:600 26px/1 Newsreader,Georgia,serif;opacity:.6}.thumb img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .e{display:flex!important;gap:12px;align-items:flex-start}.e .txt{flex:1;min-width:0}
 .hero{margin:6px -20px 0;height:220px;border-radius:0}.hero span{font-size:110px}
+.play{position:absolute;z-index:2;left:50%;top:50%;width:56px;height:40px;margin:-20px 0 0 -28px;border-radius:12px;background:rgb(255 0 0/.92);box-shadow:0 4px 14px rgb(0 0 0/.35)}
+.play::after{content:"";position:absolute;left:22px;top:11px;border-style:solid;border-width:9px 0 9px 15px;border-color:transparent transparent transparent #fff}
+.thumb .play{width:26px;height:19px;margin:-9.5px 0 0 -13px;border-radius:6px}.thumb .play::after{left:10px;top:5px;border-width:4.5px 0 4.5px 8px}
+.vbox{margin-top:18px}.vbox .vthumb,.vbox iframe{position:relative;display:block;width:100%;aspect-ratio:16/9;border:0;border-radius:16px;overflow:hidden;padding:0;background:#000}
+.vthumb img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}.vbox .yt{display:inline-block;margin-top:8px;font-size:13px;color:var(--mute)}
 .rail.hide{opacity:0;pointer-events:none}.rail{transition:opacity .2s}
 .fc .mean{flex:1;overflow:auto;margin-top:8px;font:400 18px/1.5 Newsreader,Georgia,serif;white-space:pre-line;overflow-wrap:anywhere}
 .fc .more{align-self:flex-start;border:0;background:none;color:var(--acc);padding:8px 0 0;min-height:36px;font-size:14px}
@@ -179,10 +184,11 @@ function parse(values){
   const col=(names,dflt)=>{const i=H.findIndex(h=>names.includes(h));return i>=0?i:dflt};
   const cT=col(['jargon','term','word'],0),cD=col(['definition','meaning'],1),cC=col(['category'],2),cF=col(['fancy'],3);
   const cI=col(['image','images','photo','photos','picture','pic','img','image url','photo url'],-1);
-  const cN=col(['summary','note','notes','short'],cI===4?-1:4);
+  const cV=col(['video','videos','youtube','yt','video url','youtube link','video link'],-1);
+  const cN=col(['summary','note','notes','short'],cI===4||cV===4?-1:4);
   (values||[]).slice(1).forEach((r,i)=>{
     let term=String(r[cT]||'').trim(), def=String(r[cD]||'').trim();
-    const cat0=String(r[cC]||'').trim(), fancy=/fancy/i.test(String(r[cF]||'')), note=cN>=0?String(r[cN]||'').trim():'', img=cI>=0?imgUrl(r[cI]):'';
+    const cat0=String(r[cC]||'').trim(), fancy=/fancy/i.test(String(r[cF]||'')), note=cN>=0?String(r[cN]||'').trim():'', img=cI>=0?imgUrl(r[cI]):'', vid=ytId(cV>=0?r[cV]:'')||ytId(String(r[cD]||''));
     if(!term&&!def)return;
     if(!term){term=derive(def)}
     else if(term.length>60&&!def){def=term;term=derive(term)}
@@ -190,7 +196,7 @@ function parse(values){
     if(seen.has(key))return; seen.add(key);
     const sk=term.replace(/^[^A-Za-z\u00C0-\uFFFF]*\d*[a-z]?\.\s*/i,'').replace(/^[^A-Za-z\u00C0-\uFFFF]+/,'')||term;
     const L=(sk[0]||'#').toUpperCase();
-    out.push({row:i+2,img,term,def,cat:cat0?cat0[0].toUpperCase()+cat0.slice(1):'',fancy,note,sk:sk.toLowerCase(),L:/[A-Z]/.test(L)?L:'#'});
+    out.push({row:i+2,img,vid,term,def,cat:cat0?cat0[0].toUpperCase()+cat0.slice(1):'',fancy,note,sk:sk.toLowerCase(),L:/[A-Z]/.test(L)?L:'#'});
   });
   return out;
 }
@@ -202,11 +208,18 @@ function imgUrl(v){
 }
 const TINTS={Startup:['#2236d4','#6a7cff'],Psychology:['#7a2bbf','#c58bff'],Medical:['#0f8a7a','#5fd3c1'],Marketing:['#d24a1f','#ffa36b'],Finance:['#1d7a3a','#7fd18f'],Idiom:['#b0367a','#ff8cc6'],Legal:['#4a4f63','#a3a9c2']};
 function tint(cat){const t=TINTS[cat];if(t)return t;let h=0;for(const ch of cat||'x')h=(h*31+ch.charCodeAt(0))%360;return ['hsl('+h+' 55% 38%)','hsl('+((h+40)%360)+' 70% 65%)']}
+function ytId(v){
+  const m=String(v||'').match(/(?:youtu\.be\/|youtube(?:-nocookie)?\.com\/(?:watch\?(?:[^\s#]*&)?v=|shorts\/|embed\/|live\/|v\/))([\w-]{11})/);
+  return m?m[1]:'';
+}
 function art(e,cls){
   const w=document.createElement('div'); w.className=cls;
   const [a,b]=tint(e.cat); w.style.background='linear-gradient(135deg,'+a+','+b+')';
   const L=document.createElement('span'); L.textContent=(e.sk[0]||'#').toUpperCase(); w.appendChild(L);
-  if(e.img){const im=new Image();im.alt='';im.loading='lazy';im.decoding='async';im.referrerPolicy='no-referrer';im.draggable=false;im.onerror=()=>im.remove();im.src=e.img;w.appendChild(im)}
+  const src=e.img||(e.vid?'https://i.ytimg.com/vi/'+e.vid+'/hqdefault.jpg':'');
+  if(e.vid&&!e.img)w.classList.add('isvid');
+  if(src){const im=new Image();im.alt='';im.loading='lazy';im.decoding='async';im.referrerPolicy='no-referrer';im.draggable=false;im.onerror=()=>im.remove();im.src=src;w.appendChild(im)}
+  if(e.vid&&!e.img){const pl=document.createElement('b');pl.className='play';pl.setAttribute('aria-hidden','true');w.appendChild(pl)}
   return w;
 }
 function csv(text){
@@ -393,9 +406,17 @@ function detail(row){
   const k=kk(e); visits[k]=(visits[k]||0)+1; LS.set('jl-visits',visits);
   const n=visits[k], pn=$('pn');
   pn.innerHTML='<div class="dv"><div class="hero2"></div><button type="button" class="fav" data-a="fav" aria-label="Favourite"></button><div class="in"><h2></h2><div class="meta"></div><div class="sum" hidden></div><div class="def"></div>'+
-    '<div class="bar"><a target="_blank" rel="noopener">Open in sheet ↗</a><div class="rate" title="Times you opened this word"><b>'+n+'</b></div></div></div></div>';
+    '<div class="vbox" hidden></div><div class="bar"><a target="_blank" rel="noopener">Open in sheet ↗</a><div class="rate" title="Times you opened this word"><b>'+n+'</b></div></div></div></div>';
+  if(e.vid){const vb=pn.querySelector('.vbox');vb.hidden=false;
+    const t=document.createElement('button');t.type='button';t.className='vthumb';t.setAttribute('aria-label','Play video');
+    const im=new Image();im.alt='';im.referrerPolicy='no-referrer';im.onerror=()=>im.remove();im.src='https://i.ytimg.com/vi/'+e.vid+'/hqdefault.jpg';t.appendChild(im);
+    const pl=document.createElement('b');pl.className='play';t.appendChild(pl);
+    t.onclick=()=>{const f=document.createElement('iframe');f.src='https://www.youtube-nocookie.com/embed/'+e.vid+'?autoplay=1&playsinline=1&rel=0';f.allow='autoplay; encrypted-media; picture-in-picture; fullscreen';f.allowFullscreen=true;f.title='Video: '+e.term;t.replaceWith(f)};
+    vb.appendChild(t);
+    const a=document.createElement('a');a.href='https://www.youtube.com/watch?v='+e.vid;a.target='_blank';a.rel='noopener';a.textContent='Open in YouTube ↗';a.className='yt';vb.appendChild(a)}
   const h=art(e,'hero2'); h.insertAdjacentHTML('afterbegin','<button type="button" class="back" data-a="close" aria-label="Close">✕</button>');
   pn.querySelector('.hero2').replaceWith(h);
+  if(e.vid&&!e.img)h.addEventListener('click',ev=>{if(ev.target.closest('.back'))return;const t=pn.querySelector('.vthumb');if(t){t.click();pn.querySelector('.vbox').scrollIntoView({behavior:'smooth',block:'center'})}});
   const f=pn.querySelector('.fav'); f.setAttribute('aria-pressed',favs.has(k)); f.textContent=favs.has(k)?'♥':'♡';
   pn.querySelector('h2').textContent=e.term;
   pn.querySelector('.meta').textContent=[e.cat,e.fancy&&'Fancy'].filter(Boolean).join(', ');
