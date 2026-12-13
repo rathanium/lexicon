@@ -90,6 +90,10 @@ main{padding:0 44px 80px 16px;max-width:760px}
 .src{position:absolute;z-index:2;right:10px;bottom:10px;font:600 12px Inter,sans-serif;font-style:normal;color:#fff;background:rgb(0 0 0/.35);padding:3px 8px;border-radius:999px}.thumb .src{display:none}.dv .fav.below{margin-top:12px;transition:margin .2s}.dv .hero2 iframe{position:absolute;left:0;right:0;bottom:0;top:56px;width:100%;height:calc(100% - 56px);border:0;z-index:1}
 .dv .hero2.playing{background:#000!important}.dv .hero2.playing::after{display:none}.dv .hero2.playing .back{z-index:3;text-shadow:0 1px 4px #000}
 .dv .tags{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 2px}.tag{border:0;background:var(--chip);color:var(--acc);border-radius:999px;padding:6px 11px;font-size:13px;font-weight:500;min-height:32px}
+.lock{position:fixed;inset:0;z-index:50;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:24px;text-align:center}
+.lock h2{font:600 26px/1.1 Newsreader,Georgia,serif;margin:8px 0 0}.lock p{color:var(--mute);margin:0 0 8px;max-width:30ch}.lock img{border-radius:16px}
+.tgl{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:22px;padding:14px;border:1px solid var(--line);border-radius:14px}
+.tgl small{display:block;color:var(--mute);font-size:13px}
 .rail.hide{opacity:0;pointer-events:none}.rail{transition:opacity .2s}
 .fc .mean{flex:1;overflow:auto;margin-top:8px;font:400 18px/1.5 Newsreader,Georgia,serif;white-space:pre-line;overflow-wrap:anywhere}
 .fc .more{align-self:flex-start;border:0;background:none;color:var(--acc);padding:8px 0 0;min-height:36px;font-size:14px}
@@ -170,6 +174,8 @@ section h3{position:sticky;top:var(--hh,150px);z-index:2;background:var(--bg);ma
   <div class="tools"><span class="count" id="ct"></span><button class="btn" id="sort" type="button">A–Z</button></div>
   <div id="list"></div>
 </main>
+<div class="lock" id="lock" hidden><img src="logo.png" alt="" width="72" height="72"><h2>Googalli is locked</h2><p id="lmsg">Use your fingerprint to open.</p><button type="button" class="btn pri" id="lbtn">Unlock with fingerprint</button></div>
+<script>try{if(localStorage.getItem('jl-lock'))document.getElementById('lock').hidden=false}catch(e){}</script>
 <div class="sheet" id="sh" role="dialog" aria-modal="true"><div class="panel" id="pn"></div></div>
 <script>
 {
@@ -297,7 +303,8 @@ function setup(first){
   pn.innerHTML='<div class="grab"><span class="pos">Settings</span><button type="button" data-a="close" aria-label="Close">✕</button></div><h2>Connect your sheet</h2>'+
     '<p class="def" style="font-size:17px">Paste the web app link from your Google Apps Script (it ends in <b>/exec</b>). A published CSV link also works.</p>'+
     '<div class="search"><input id="url" type="url" placeholder="https://script.google.com/macros/s/…/exec" aria-label="Data link"></div>'+
-    '<div class="foot"><button type="button" class="btn pri" data-a="save">Save and load</button>'+(first?'':'<button type="button" class="btn" data-a="clear">Clear saved copy</button>')+'</div>';
+    '<div class="foot"><button type="button" class="btn pri" data-a="save">Save and load</button>'+(first?'':'<button type="button" class="btn" data-a="clear">Clear saved copy</button>')+'</div>'+
+    (first||!window.PublicKeyCredential?'':'<div class="tgl"><div><b>Fingerprint lock</b><small>'+(lockOn()?'On. Googalli asks for your fingerprint when opened.':'Off. Turn on to require your fingerprint to open Googalli.')+'</small></div><button type="button" class="btn'+(lockOn()?'':' pri')+'" data-a="lock">'+(lockOn()?'Turn off':'Turn on')+'</button></div>');
   $('url').value=dataUrl(); openSheet();
 }
 function matches(e,noq){
@@ -492,6 +499,7 @@ $('pn').addEventListener('click',ev=>{
   else if(k==='prev'||k==='next'){const list=view.length?view:all;idx=(idx+(k==='next'?1:-1)+list.length)%list.length;detail(list[idx].row)}
   else if(k==='reveal'){const d=$('pn').querySelector('.card .def');shown=!shown;d.hidden=!shown;a.textContent=shown?'Hide meaning':'Show meaning'}
   else if(k==='cnext'){idx=(idx+1)%Math.max(1,deck.length);card()}
+  else if(k==='lock'){lockOn()?lockOff():lockEnable()}
   else if(k==='save'){LS.set('jl-url',$('url').value.trim());closeSheet();load()}
   else if(k==='clear'){try{localStorage.removeItem('jl-data')}catch(e){}all=[];stamp=null;render();setStatus();closeSheet();load()}
 });
@@ -558,11 +566,43 @@ const hro=new ResizeObserver(hh); hro.observe($('hd'));
 const railSync=()=>{const d=$('deck').getBoundingClientRect();$('rail').classList.toggle('hide',d.height>0&&d.bottom>$('hd').offsetHeight+40)};
 addEventListener('scroll',railSync,{passive:true}); addEventListener('resize',railSync);
 
-const hm=location.hash.match(/^#u=(.+)$/);
-if(hm){const u=decodeURIComponent(hm[1]);if(/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(u))LS.set('jl-url',u);history.replaceState(null,'',location.pathname)}
+const b64=a=>btoa(String.fromCharCode(...new Uint8Array(a))), unb64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+const rnd=n=>crypto.getRandomValues(new Uint8Array(n));
+function lockOn(){try{return !!localStorage.getItem('jl-lock')}catch(e){return false}}
+async function lockEnable(){
+  try{
+    if(!(await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable()))throw new Error('This phone has no fingerprint or screen lock set up.');
+    const c=await navigator.credentials.create({publicKey:{rp:{name:'Googalli'},user:{id:rnd(16),name:'googalli',displayName:'Googalli'},challenge:rnd(32),
+      pubKeyCredParams:[{type:'public-key',alg:-7},{type:'public-key',alg:-257}],authenticatorSelection:{authenticatorAttachment:'platform',userVerification:'required',residentKey:'discouraged'},timeout:60000,attestation:'none'}});
+    localStorage.setItem('jl-lock',b64(c.rawId)); setup(false);
+  }catch(e){showMsg('Fingerprint lock wasn’t turned on'+(e&&e.name==='NotAllowedError'?' (cancelled).':': '+esc(e.message||e)));closeSheet()}
+}
+async function lockOff(){if(await verify()){try{localStorage.removeItem('jl-lock')}catch(e){}setup(false)}}
+async function verify(){
+  try{
+    await navigator.credentials.get({publicKey:{challenge:rnd(32),allowCredentials:[{type:'public-key',id:unb64(localStorage.getItem('jl-lock')),transports:['internal']}],userVerification:'required',timeout:60000}});
+    return true;
+  }catch(e){$('lmsg').textContent=e&&e.name==='NotAllowedError'?'Not unlocked. Tap the button to try again. Your phone PIN or pattern also works.':'Couldn’t check your fingerprint. Tap to try again.';return false}
+}
+let unlocking=false;
+async function unlock(){if(unlocking)return;unlocking=true;if(await verify()){$('lock').hidden=true;lastHide=0}unlocking=false}
+$('lbtn').onclick=unlock;
+let lastHide=0;
+document.addEventListener('visibilitychange',()=>{
+  if(!lockOn())return;
+  if(document.visibilityState==='hidden'){lastHide=Date.now()}
+  else if(lastHide&&Date.now()-lastHide>30000){$('lock').hidden=false;$('lmsg').textContent='Use your fingerprint to open.';$('pn').querySelectorAll('iframe').forEach(f=>f.remove());unlock()}
+});
+function handleHash(){
+  const hm=location.hash.match(/^#u=(.+)$/);
+if(hm){const u=decodeURIComponent(hm[1]);if(/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(u)){LS.set('jl-url',u);try{localStorage.removeItem('jl-lock')}catch(e){}$('lock').hidden=true}history.replaceState(null,'',location.pathname)}
+  return !!hm}
+handleHash();
+addEventListener('hashchange',()=>{if(handleHash())load()});
 const saved=LS.get('jl-data');
 if(saved&&saved.values){all=parse(saved.values,saved.rich);stamp=saved.stamp||null;render()} else rail();
 setStatus();
+if(lockOn()&&!$('lock').hidden)unlock();
 load();
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&stamp&&Date.now()-stamp>120000)load()});
 window.addEventListener('online',()=>load());
