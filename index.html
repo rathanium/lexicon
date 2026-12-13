@@ -434,7 +434,7 @@ function detail(row){
   mode='detail'; const list=view.length?view:all; idx=Math.max(0,list.findIndex(e=>e.row===row)); const e=list[idx]||all.find(x=>x.row===row); if(!e)return;
   const k=kk(e); visits[k]=(visits[k]||0)+1; LS.set('jl-visits',visits);
   const n=visits[k], pn=$('pn');
-  pn.innerHTML='<div class="dv"><div class="hero2"></div><button type="button" class="fav" data-a="fav" aria-label="Favourite"></button><div class="in"><h2></h2><div class="tags"></div><div class="meta"></div><div class="sum" hidden></div><div class="def"></div>'+
+  pn.innerHTML='<div class="dv"><div class="hero2"></div><button type="button" class="fav" data-a="fav" aria-label="Favourite"></button><div class="in"><h2></h2><div class="meta"></div><div class="sum" hidden></div><div class="def"></div>'+
     '<div class="bar"><a target="_blank" rel="noopener">Open in sheet ↗</a><div class="rate" title="Times you opened this word"><b>'+n+'</b></div></div></div></div>';
   const h=art(e,'hero2'); h.insertAdjacentHTML('afterbegin','<button type="button" class="back" data-a="close" aria-label="Close">✕</button>');
   pn.querySelector('.hero2').replaceWith(h);
@@ -451,7 +451,6 @@ function detail(row){
   }
   const f=pn.querySelector('.fav'); f.setAttribute('aria-pressed',favs.has(k)); f.textContent=favs.has(k)?'♥':'♡';
   pn.querySelector('h2').textContent=e.term;
-  const tg=pn.querySelector('.tags'); e.tags.forEach(t=>{const b=document.createElement('button');b.type='button';b.className='tag';b.dataset.tag=t;b.textContent='#'+t;tg.appendChild(b)}); if(!e.tags.length)tg.remove();
   pn.querySelector('.meta').textContent=[e.cat,e.fancy&&'Fancy'].filter(Boolean).join(', ');
   if(e.note){const s=pn.querySelector('.sum');s.hidden=false;s.textContent=e.note}
   const d=pn.querySelector('.def'); if(e.def)linkify(d,e.def); else {d.classList.add('none');d.textContent='No definition yet. Add one in your sheet and refresh.'}
