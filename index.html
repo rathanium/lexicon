@@ -185,7 +185,7 @@ function derive(text){
   const m=text.match(/^(.{2,60}?)(?:,|\s\(|\s+is\s|\s+refers\s|\s+describes\s|\s+—)/);
   return m?m[1].trim():text.split(/\s+/).slice(0,4).join(' ')+'…';
 }
-function parse(values){
+function parse(values,rich){
   const out=[], seen=new Set(), H=(values&&values[0]||[]).map(h=>String(h).trim().toLowerCase());
   const col=(names,dflt)=>{const i=H.findIndex(h=>names.includes(h));return i>=0?i:dflt};
   const cT=col(['jargon','term','word'],0),cD=col(['definition','meaning'],1),cC=col(['category'],2),cF=col(['fancy'],3);
@@ -195,6 +195,7 @@ function parse(values){
   const cN=col(['summary','note','notes','short'],cI===4||cV===4||cH===4?-1:4);
   (values||[]).slice(1).forEach((r,i)=>{
     let term=String(r[cT]||'').trim(), def=String(r[cD]||'').trim();
+    const rr=rich&&rich[i+1]||[], defRich=def?rr[cD]||null:null, noteRich=cN>=0?rr[cN]||null:null;
     const cat0=String(r[cC]||'').trim(), fancy=/fancy/i.test(String(r[cF]||'')), note=cN>=0?String(r[cN]||'').trim():'', img=cI>=0?imgUrl(r[cI]):'', vcell=cV>=0&&ytId(r[cV])?String(r[cV]):String(r[cD]||''), vid=ytId(vcell), vstart=vid?ytTime(vcell,'t|start'):0, vend=vid?ytTime(vcell,'end'):0;
     if(!term&&!def)return;
     if(!term){term=derive(def)}
@@ -203,7 +204,7 @@ function parse(values){
     if(seen.has(key))return; seen.add(key);
     const sk=term.replace(/^[^A-Za-z\u00C0-\uFFFF]*\d*[a-z]?\.\s*/i,'').replace(/^[^A-Za-z\u00C0-\uFFFF]+/,'')||term;
     const L=(sk[0]||'#').toUpperCase();
-    out.push({row:i+2,tags:tagsOf((cH>=0?r[cH]:'')+' '+(String(r[cD]||'').match(/#[\p{L}\p{N}_]+/gu)||[]).join(' ')),img,vid,vstart,vend,ext:vid?null:extMedia(cV>=0?r[cV]:''),term,def,cat:cat0?cat0[0].toUpperCase()+cat0.slice(1):'',fancy,note,sk:sk.toLowerCase(),L:/[A-Z]/.test(L)?L:'#'});
+    out.push({row:i+2,defRich:def===String(r[cD]||'').trim()?defRich:null,noteRich,tags:tagsOf((cH>=0?r[cH]:'')+' '+(String(r[cD]||'').match(/#[\p{L}\p{N}_]+/gu)||[]).join(' ')),img,vid,vstart,vend,ext:vid?null:extMedia(cV>=0?r[cV]:''),term,def,cat:cat0?cat0[0].toUpperCase()+cat0.slice(1):'',fancy,note,sk:sk.toLowerCase(),L:/[A-Z]/.test(L)?L:'#'});
   });
   return out;
 }
@@ -264,10 +265,10 @@ function ago(t){const s=(Date.now()-t)/1000;if(s<60)return 'just now';if(s<3600)
 function setStatus(){ $('st').textContent=stamp?('Synced '+ago(stamp)):(all.length?'Offline copy':(dataUrl()?'Loading…':'Not connected')) }
 setInterval(setStatus,30000);
 
-function apply(values,storedAt){
-  const parsed=parse(values); if(!parsed.length&&all.length)return;
+function apply(values,storedAt,rich){
+  const parsed=parse(values,rich); if(!parsed.length&&all.length)return;
   all=parsed; stamp=storedAt||Date.now();
-  LS.set('jl-data',{values,stamp}); $('msg').innerHTML=''; setStatus(); render();
+  LS.set('jl-data',{values,rich:rich||null,stamp}); $('msg').innerHTML=''; setStatus(); render();
 }
 function showMsg(html,btn){
   $('msg').innerHTML='<div class="banner">'+html+(btn?'<div><button type="button" id="mb">'+esc(btn)+'</button></div>':'')+'</div>';
@@ -281,11 +282,11 @@ async function load(){
     const r=await fetch(url,{cache:'no-store',redirect:'follow'});
     if(!r.ok)throw new Error('HTTP '+r.status);
     const text=await r.text(); let v=null;
-    if(/^\s*[\[{]/.test(text)){const j=JSON.parse(text);if(j.error)throw new Error(j.error);v=Array.isArray(j)?j:j.values}
+    if(/^\s*[\[{]/.test(text)){const j=JSON.parse(text);if(j.error)throw new Error(j.error);v=Array.isArray(j)?j:j.values;load.rich=j.rich||null}
     else if(/^\s*</.test(text))throw new Error('the link returned a web page, not data. Check the Apps Script is deployed with access set to Anyone');
     else v=csv(text);
     if(!Array.isArray(v))throw new Error('unexpected data');
-    apply(v);
+    apply(v,null,load.rich);
   }catch(e){
     showMsg('Couldn\u2019t load your sheet'+(navigator.onLine?': '+esc(e.message||e):' because you\u2019re offline')+'.'+(all.length?' Showing your last saved copy.':''),'Try again');
     setStatus();
@@ -335,7 +336,7 @@ function cardEl(e,back){
   const b=document.createElement('div'); b.className='body';
   b.innerHTML='<h3></h3><div class="pos"></div><div class="mean"></div>';
   b.querySelector('h3').textContent=e.term; b.querySelector('.pos').textContent=[e.cat.toLowerCase(),e.fancy&&'fancy'].filter(Boolean).join(' · ');
-  linkify(b.querySelector('.mean'),e.note?e.note+'\n\n'+e.def:e.def);
+  const mn=b.querySelector('.mean'); if(e.note){richify(mn,e.noteRich,e.note);mn.appendChild(document.createTextNode('\n\n'))} richify(mn,e.defRich,e.def);
   c.appendChild(b);
   c.insertAdjacentHTML('beforeend','<span class="stamp no">AGAIN</span><span class="stamp yes">GOT IT</span>');
   return c;
@@ -418,6 +419,20 @@ function railAt(ev){const t=document.elementFromPoint(ev.clientX,ev.clientY);if(
 $('rail').addEventListener('pointerdown',ev=>{$('rail').setPointerCapture(ev.pointerId);railAt(ev)});
 $('rail').addEventListener('pointermove',ev=>{if(ev.buttons||ev.pointerType==='touch')railAt(ev)});
 
+function richify(el,runs,fallback){
+  if(!Array.isArray(runs)||!runs.length){linkify(el,fallback);return}
+  for(const r of runs){
+    if(!r||typeof r.t!=='string')continue;
+    let n=document.createElement(r.l&&/^https:\/\//.test(r.l)?'a':'span');
+    if(n.tagName==='A'){n.href=r.l;n.target='_blank';n.rel='noopener'}
+    n.textContent=r.t;
+    if(r.b)n.style.fontWeight='700'; if(r.i)n.style.fontStyle='italic';
+    const deco=[r.u&&'underline',r.s&&'line-through'].filter(Boolean).join(' '); if(deco)n.style.textDecoration=deco;
+    if(r.c&&/^#[0-9a-f]{6}$/i.test(r.c)&&r.c.toLowerCase()!=='#000000')n.style.color=r.c;
+    if(r.h&&/^#[0-9a-f]{6}$/i.test(r.h)&&r.h.toLowerCase()!=='#ffffff'){n.style.background=r.h;n.style.color=n.style.color||'#000'}
+    el.appendChild(n);
+  }
+}
 function linkify(el,text){
   text.split(/(https:\/\/[^\s<>"]+)/g).forEach((part,i)=>{
     if(i%2){const a=document.createElement('a');a.href=part;a.target='_blank';a.rel='noopener';a.textContent=part.length>48?part.slice(0,45)+'…':part;el.appendChild(a)}
@@ -452,8 +467,8 @@ function detail(row){
   const f=pn.querySelector('.fav'); f.setAttribute('aria-pressed',favs.has(k)); f.textContent=favs.has(k)?'♥':'♡';
   pn.querySelector('h2').textContent=e.term;
   pn.querySelector('.meta').textContent=[e.cat,e.fancy&&'Fancy'].filter(Boolean).join(', ');
-  if(e.note){const s=pn.querySelector('.sum');s.hidden=false;s.textContent=e.note}
-  const d=pn.querySelector('.def'); if(e.def)linkify(d,e.def); else {d.classList.add('none');d.textContent='No definition yet. Add one in your sheet and refresh.'}
+  if(e.note){const s=pn.querySelector('.sum');s.hidden=false;richify(s,e.noteRich,e.note)}
+  const d=pn.querySelector('.def'); if(e.def)richify(d,e.defRich,e.def); else {d.classList.add('none');d.textContent='No definition yet. Add one in your sheet and refresh.'}
   pn.querySelector('.bar a').href='https://docs.google.com/spreadsheets/d/'+SHEET_ID+'/edit#gid=0&range=A'+e.row;
   openSheet(); pn.scrollTop=0;
 }
@@ -546,7 +561,7 @@ addEventListener('scroll',railSync,{passive:true}); addEventListener('resize',ra
 const hm=location.hash.match(/^#u=(.+)$/);
 if(hm){const u=decodeURIComponent(hm[1]);if(/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(u))LS.set('jl-url',u);history.replaceState(null,'',location.pathname)}
 const saved=LS.get('jl-data');
-if(saved&&saved.values){all=parse(saved.values);stamp=saved.stamp||null;render()} else rail();
+if(saved&&saved.values){all=parse(saved.values,saved.rich);stamp=saved.stamp||null;render()} else rail();
 setStatus();
 load();
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&stamp&&Date.now()-stamp>120000)load()});
