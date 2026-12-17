@@ -119,6 +119,8 @@ section h3{position:sticky;top:var(--hh,150px);z-index:2;background:var(--bg);ma
 .rail{position:fixed;right:0;top:var(--hh,150px);bottom:8px;width:36px;display:flex;flex-direction:column;justify-content:space-evenly;align-items:center;z-index:4;touch-action:none;user-select:none}
 .rail span{font-size:11px;font-weight:600;color:var(--acc);line-height:1;padding:1px 8px}
 .rail span.off{color:var(--line)}
+.rail .sep{display:block;width:14px;border-top:1px solid var(--line);margin:2px 0}
+a.xref{color:var(--acc);text-decoration:underline;text-underline-offset:2px;cursor:pointer}
 .sheet{position:fixed;inset:0;z-index:10;display:none;background:rgb(0 0 0/.35)}
 .sheet.on{display:flex;align-items:flex-end;justify-content:center}
 .panel{background:var(--bg);width:100%;max-width:720px;max-height:88vh;overflow:auto;border-radius:20px 20px 0 0;padding:10px 20px calc(24px + env(safe-area-inset-bottom));animation:up .22s ease-out}
@@ -204,13 +206,13 @@ function parse(values,rich){
     const rr=rich&&rich[i+1]||[], defRich=def?rr[cD]||null:null, noteRich=cN>=0?rr[cN]||null:null;
     const cat0=String(r[cC]||'').trim(), fancy=/fancy/i.test(String(r[cF]||'')), note=cN>=0?String(r[cN]||'').trim():'', img=cI>=0?imgUrl(r[cI]):'', vcell=cV>=0&&ytId(r[cV])?String(r[cV]):String(r[cD]||''), vid=ytId(vcell), vstart=vid?ytTime(vcell,'t|start'):0, vend=vid?ytTime(vcell,'end'):0;
     if(!term&&!def)return;
-    if(!term){term=derive(def)}
-    else if(term.length>60&&!def){def=term;term=derive(term)}
+    let dv=0; if(!term){term=derive(def);dv=1}
+    else if(term.length>60&&!def){def=term;term=derive(term);dv=1}
     const key=(term+'|'+def).toLowerCase();
     if(seen.has(key))return; seen.add(key);
     const sk=term.replace(/^[^A-Za-z\u00C0-\uFFFF]*\d*[a-z]?\.\s*/i,'').replace(/^[^A-Za-z\u00C0-\uFFFF]+/,'')||term;
     const L=(sk[0]||'#').toUpperCase();
-    out.push({row:i+2,defRich:def===String(r[cD]||'').trim()?defRich:null,noteRich,tags:tagsOf((cH>=0?r[cH]:'')+' '+(String(r[cD]||'').match(/#[\p{L}\p{N}_]+/gu)||[]).join(' ')),img,vid,vstart,vend,ext:vid?null:extMedia(cV>=0?r[cV]:''),term,def,cat:cat0?cat0[0].toUpperCase()+cat0.slice(1):'',fancy,note,sk:sk.toLowerCase(),L:/[A-Z]/.test(L)?L:'#'});
+    out.push({row:i+2,dv,defRich:def===String(r[cD]||'').trim()?defRich:null,noteRich,tags:tagsOf((cH>=0?r[cH]:'')+' '+(String(r[cD]||'').match(/#[\p{L}\p{N}_]+/gu)||[]).join(' ')),img,vid,vstart,vend,ext:vid?null:extMedia(cV>=0?r[cV]:''),term,def,cat:cat0?cat0[0].toUpperCase()+cat0.slice(1):'',fancy,note,sk:sk.toLowerCase(),L:/[A-Z]/.test(L)||KN.includes(L)?L:'#'});
   });
   return out;
 }
@@ -273,7 +275,7 @@ setInterval(setStatus,30000);
 
 function apply(values,storedAt,rich){
   const parsed=parse(values,rich); if(!parsed.length&&all.length)return;
-  all=parsed; stamp=storedAt||Date.now();
+  all=parsed; XR=null; stamp=storedAt||Date.now();
   LS.set('jl-data',{values,rich:rich||null,stamp}); $('msg').innerHTML=''; setStatus(); render();
 }
 function showMsg(html,btn){
@@ -412,11 +414,13 @@ function render(){
   $('list').querySelectorAll('.tb').forEach(t=>{const e=byRow.get(+t.dataset.r);if(e)t.replaceWith(art(e,'thumb'))});
   rail(); railSync();
 }
-const LETTERS='#ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('');
+const KN='ಅಆಇಈಉಊಋಎಏಐಒಓಔಕಖಗಘಙಚಛಜಝಞಟಠಡಢಣತಥದಧನಪಫಬಭಮಯರಲವಶಷಸಹಳೞ'.split('');
+const LETTERS='#ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('').concat(KN);
 function rail(){
   const has=new Set(sort==='az'?view.map(e=>e.L):[]);
   $('rail').style.display=sort==='az'?'flex':'none';
-  $('rail').innerHTML=LETTERS.map(l=>'<span data-l="'+l+'" class="'+(has.has(l)?'':'off')+'">'+l+'</span>').join('');
+  const sp=l=>'<span data-l="'+l+'" class="'+(has.has(l)?'':'off')+'">'+l+'</span>', kn=KN.filter(l=>all.some(e=>e.L===l));
+  $('rail').innerHTML=LETTERS.filter(l=>!KN.includes(l)).map(sp).join('')+(kn.length?'<i class="sep"></i>'+kn.map(sp).join(''):'');
 }
 function jump(l){
   const i=LETTERS.indexOf(l); if(i<0)return;
@@ -440,6 +444,36 @@ function richify(el,runs,fallback){
     el.appendChild(n);
   }
 }
+let XR=null;
+function xrefIndex(){
+  const names=new Map();
+  for(const e of all){
+    const t=e.term.trim(); if(!t||e.dv)continue;
+    const add=n=>{n=n.trim();if([...n].length<3||names.has(n))return;names.set(n,e)};
+    add(t); if(t.split(/\s+/).length<=3)t.split(/[\s()\[\],/]+/).forEach(add);
+  }
+  const keys=[...names.keys()].sort((a,b)=>b.length-a.length).map(k=>k.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'));
+  XR={names,lower:new Map([...names].filter(([n])=>/\s/.test(n)).map(([n,e])=>[n.toLowerCase(),e])),
+      re:keys.length?new RegExp('(?<![\\p{L}\\p{M}\\p{N}])('+keys.join('|')+')(?![\\p{L}\\p{M}\\p{N}])','giu'):null};
+}
+function xlink(el,self){
+  if(!XR)xrefIndex(); if(!XR.re)return;
+  const done=new Set([self.row]), walk=document.createTreeWalker(el,NodeFilter.SHOW_TEXT), nodes=[];
+  while(walk.nextNode()){if(!walk.currentNode.parentElement.closest('a'))nodes.push(walk.currentNode)}
+  for(const tn of nodes){
+    const txt=tn.nodeValue; let last=0, frag=null; XR.re.lastIndex=0; let m;
+    while((m=XR.re.exec(txt))){
+      const e=XR.names.get(m[1])||XR.lower.get(m[1].toLowerCase());
+      if(!e||done.has(e.row))continue; done.add(e.row);
+      frag=frag||document.createDocumentFragment();
+      frag.appendChild(document.createTextNode(txt.slice(last,m.index)));
+      const a=document.createElement('a');a.className='xref';a.href='#';a.textContent=m[1];a.dataset.row=e.row;frag.appendChild(a);
+      last=m.index+m[1].length;
+    }
+    if(frag){frag.appendChild(document.createTextNode(txt.slice(last)));tn.replaceWith(frag)}
+  }
+}
+document.addEventListener('click',ev=>{const a=ev.target.closest&&ev.target.closest('a.xref');if(!a)return;ev.preventDefault();detail(+a.dataset.row)});
 function linkify(el,text){
   text.split(/(https:\/\/[^\s<>"]+)/g).forEach((part,i)=>{
     if(i%2){const a=document.createElement('a');a.href=part;a.target='_blank';a.rel='noopener';a.textContent=part.length>48?part.slice(0,45)+'…':part;el.appendChild(a)}
@@ -474,8 +508,8 @@ function detail(row){
   const f=pn.querySelector('.fav'); f.setAttribute('aria-pressed',favs.has(k)); f.textContent=favs.has(k)?'♥':'♡';
   pn.querySelector('h2').textContent=e.term;
   pn.querySelector('.meta').textContent=[e.cat,e.fancy&&'Fancy'].filter(Boolean).join(', ');
-  if(e.note){const s=pn.querySelector('.sum');s.hidden=false;richify(s,e.noteRich,e.note)}
-  const d=pn.querySelector('.def'); if(e.def)richify(d,e.defRich,e.def); else {d.classList.add('none');d.textContent='No definition yet. Add one in your sheet and refresh.'}
+  if(e.note){const s=pn.querySelector('.sum');s.hidden=false;richify(s,e.noteRich,e.note);xlink(s,e)}
+  const d=pn.querySelector('.def'); if(e.def){richify(d,e.defRich,e.def);xlink(d,e)} else {d.classList.add('none');d.textContent='No definition yet. Add one in your sheet and refresh.'}
   pn.querySelector('.bar a').href='https://docs.google.com/spreadsheets/d/'+SHEET_ID+'/edit#gid=0&range=A'+e.row;
   openSheet(); pn.scrollTop=0;
 }
@@ -600,7 +634,7 @@ if(hm){const u=decodeURIComponent(hm[1]);if(/^https:\/\/script\.google\.com\/mac
 handleHash();
 addEventListener('hashchange',()=>{if(handleHash())load()});
 const saved=LS.get('jl-data');
-if(saved&&saved.values){all=parse(saved.values,saved.rich);stamp=saved.stamp||null;render()} else rail();
+if(saved&&saved.values){all=parse(saved.values,saved.rich);XR=null;stamp=saved.stamp||null;render()} else rail();
 setStatus();
 if(lockOn()&&!$('lock').hidden)unlock();
 load();
