@@ -483,11 +483,11 @@ function linkify(el,text){
 function openSheet(){ if(!$('sh').classList.contains('on'))history.pushState({sheet:1},''); $('sh').classList.add('on'); document.body.style.overflow='hidden' }
 addEventListener('popstate',()=>{if($('sh').classList.contains('on'))closeSheet(true)});
 function closeSheet(pop){ if(!pop&&history.state&&history.state.sheet){history.back();return} $('pn').querySelectorAll('iframe').forEach(f=>f.remove()); $('sh').classList.remove('on','full'); document.body.style.overflow=''; mode=null }
-let mode=null, idx=0, deck=[], shown=false;
+let curE=null, mode=null, idx=0, deck=[], shown=false;
 const favs=new Set(LS.get('jl-favs')||[]), visits=LS.get('jl-visits')||{};
 const stars=n=>n>=11?5:n>=7?4:n>=4?3:n>=2?2:n>=1?1:0;
 function detail(row){
-  mode='detail'; const list=view.length?view:all; idx=Math.max(0,list.findIndex(e=>e.row===row)); const e=list[idx]||all.find(x=>x.row===row); if(!e)return;
+  mode='detail'; const list=view.length?view:all; idx=Math.max(0,list.findIndex(e=>e.row===row)); const e=all.find(x=>x.row===row); if(!e)return; curE=e;
   const k=kk(e); visits[k]=(visits[k]||0)+1; LS.set('jl-visits',visits);
   const n=visits[k], pn=$('pn');
   pn.innerHTML='<div class="dv"><div class="hero2"></div><button type="button" class="fav" data-a="fav" aria-label="Favourite"></button><div class="in"><h2></h2><div class="meta"></div><div class="sum" hidden></div><div class="def"></div>'+
@@ -529,7 +529,7 @@ function card(){
 $('pn').addEventListener('click',ev=>{
   const a=ev.target.closest('[data-a]'); if(!a)return; const k=a.dataset.a;
   if(k==='close')closeSheet();
-  else if(k==='fav'){const list=view.length?view:all;const e=list[idx];if(!e)return;const key=kk(e);favs.has(key)?favs.delete(key):favs.add(key);LS.set('jl-favs',[...favs]);a.setAttribute('aria-pressed',favs.has(key));a.textContent=favs.has(key)?'♥':'♡';chips()}
+  else if(k==='fav'){const e=curE;if(!e)return;const key=kk(e);favs.has(key)?favs.delete(key):favs.add(key);LS.set('jl-favs',[...favs]);a.setAttribute('aria-pressed',favs.has(key));a.textContent=favs.has(key)?'♥':'♡';chips()}
   else if(k==='prev'||k==='next'){const list=view.length?view:all;idx=(idx+(k==='next'?1:-1)+list.length)%list.length;detail(list[idx].row)}
   else if(k==='reveal'){const d=$('pn').querySelector('.card .def');shown=!shown;d.hidden=!shown;a.textContent=shown?'Hide meaning':'Show meaning'}
   else if(k==='cnext'){idx=(idx+1)%Math.max(1,deck.length);card()}
